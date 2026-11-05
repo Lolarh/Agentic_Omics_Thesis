@@ -1,5 +1,6 @@
 
 import time
+import math
 
 from src.state import State
 from src.clustering import run_clustering
@@ -32,7 +33,6 @@ from src.timing import start_timer, stop_timer
 
 MAX_ITERATIONS = 16
 MAX_LLM_ATTEMPTS = 3
-MAX_FINAL_SELECTION_ATTEMPTS = 3
 
 
 # -----------------------------------------------------
@@ -43,9 +43,6 @@ structured_llm = llm.with_structured_output(
     OptimizationDecision
 )
 
-final_selection_llm = llm.with_structured_output(
-    FinalExperimentSelection
-)
 
 
 # -----------------------------------------------------
@@ -256,6 +253,7 @@ def evaluate_node(state: State):
     metrics = evaluate_clustering(
         adata,
         include_markers=include_markers,
+        evaluation_n_pcs=state.get("evaluation_n_pcs"),
     )
 
     evaluation_time = stop_timer(start_time)
@@ -707,223 +705,109 @@ Already evaluated configurations are:
 
 def final_selection_node(state: State):
     """
-    Use an LLM to select the preferred experiment
-    from the completed optimization history.
+    Deterministically select the final experiment from completed history.
+
+    The LLM remains responsible for proposing parameter changes during
+    exploration/reflection. Final selection uses a fixed rule and makes
+    no LLM call:
+
+      1. Highest finite silhouette score.
+      2. Lowest finite Davies-Bouldin Index (DBI).
+      3. Earliest iteration.
+
+    Missing/non-finite silhouette values rank below finite values.
+    Missing/non-finite DBI values rank below valid DBI values when
+    comparing otherwise equivalent silhouette scores.
     """
 
     history = state["history"]
 
-    # -----------------------------------------------------
-    # 1. CHECK FOR COMPLETED EXPERIMENTS
-    # -----------------------------------------------------
+    print("\\n==============================")
+    print("DETERMINISTIC FINAL EXPERIMENT SELECTION")
+    print("==============================")
 
     if not history:
+        print("No completed experiments are available for final selection.")
+        reason = "No completed experiments were available for final selection."
 
-        print("\n==============================")
-        print("FINAL EXPERIMENT SELECTION")
-        print("==============================")
-
-        print(
-            "No completed experiments are available "
-            "for final selection.")
-
-        reason = (
-            "No completed experiments were available "
-            "for final selection.")
-
-        experiment_log = (
-            state["experiment_log"].copy())
-
+        experiment_log = state["experiment_log"].copy()
         experiment_log = add_final_result(
             experiment_log,
             None,
             final_selection_reason=reason,
-            final_selection_time=0.0,)
+            final_selection_time=0.0,
+        )
 
         return {
             "selected_iteration": None,
             "best_experiment": None,
             "final_selection_reason": reason,
             "final_selection_time": 0.0,
-            "experiment_log": experiment_log,}
+            "experiment_log": experiment_log,
+        }
 
-    # -----------------------------------------------------
-    # 2. BUILD FINAL SELECTION PROMPT
-    # -----------------------------------------------------
-
-    prompt = build_final_selection_prompt(state)
-
-    # -----------------------------------------------------
-    # 3. DISPLAY SELECTION INFORMATION
-    # -----------------------------------------------------
-
-    print("\n==============================")
-    print("FINAL EXPERIMENT SELECTION")
-    print("==============================")
-
-    print(
-        f"Comparing {len(history)} completed "
-        "experiments.")
-
-    # -----------------------------------------------------
-    # 4. REQUEST AND VALIDATE FINAL LLM SELECTION
-    # -----------------------------------------------------
-
-    final_selection_time = 0.0
-    selected_iteration = None
-    selection_reason = None
-    final_decision = None
-    available_iterations = {experiment["iteration"] for experiment in history}
-    last_selection_error = None
-
-    for attempt in range(MAX_FINAL_SELECTION_ATTEMPTS):
+    def finite_metric(value):
+        """Return a finite float, or None for missing/invalid values."""
+        if value is None:
+            return None
         try:
-            start_time = start_timer()
-            candidate_decision = final_selection_llm.invoke(prompt)
-            final_selection_time += stop_timer(start_time)
+            numeric_value = float(value)
+        except (TypeError, ValueError):
+            return None
+        return numeric_value if math.isfinite(numeric_value) else None
 
-            if candidate_decision is None:
-                raise ValueError("The final selection LLM returned no decision.")
+    def selection_key(experiment):
+        metrics = experiment.get("metrics", {})
+        silhouette = finite_metric(metrics.get("silhouette_score"))
+        dbi = finite_metric(metrics.get("davies_bouldin_score"))
 
-            candidate_iteration = candidate_decision.selected_iteration
-            if candidate_iteration not in available_iterations:
-                raise ValueError(
-                    f"The LLM selected iteration {candidate_iteration}, "
-                    "which is not present in the completed history."
-                )
+        # max() is used:
+        # - larger silhouette is better;
+        # - negative DBI means smaller DBI is better;
+        # - negative iteration means earlier iteration wins ties.
+        silhouette_rank = silhouette if silhouette is not None else float("-inf")
+        dbi_rank = -dbi if dbi is not None else float("-inf")
+        iteration_rank = -int(experiment["iteration"])
 
-            final_decision = candidate_decision
-            selected_iteration = candidate_iteration
-            selection_reason = candidate_decision.reason
-            break
+        return (silhouette_rank, dbi_rank, iteration_rank)
 
-        except Exception as exc:
-            last_selection_error = exc
-            print(
-                f"Final selection attempt {attempt + 1}/"
-                f"{MAX_FINAL_SELECTION_ATTEMPTS} failed: "
-                f"{type(exc).__name__}: {exc}"
-            )
+    best_experiment = max(history, key=selection_key)
+    selected_iteration = best_experiment["iteration"]
+    metrics = best_experiment.get("metrics", {})
+    silhouette = finite_metric(metrics.get("silhouette_score"))
+    dbi = finite_metric(metrics.get("davies_bouldin_score"))
 
-    # -----------------------------------------------------
-    # 5. DETERMINISTIC FALLBACK IF LLM SELECTION FAILS
-    # -----------------------------------------------------
-
-    if selected_iteration is None:
-        # Transparent fallback: highest silhouette, then lowest DBI,
-        # then earliest iteration. This is used only if all LLM attempts fail.
-        # It is not presented as independent biological validation.
-        def fallback_key(experiment):
-            metrics = experiment.get("metrics", {})
-            silhouette = metrics.get("silhouette_score")
-            dbi = metrics.get("davies_bouldin_score")
-
-            # Missing metrics rank below valid metric values.
-            silhouette_rank = (
-                float(silhouette) if silhouette is not None else float("-inf")
-            )
-            dbi_rank = float(dbi) if dbi is not None else float("inf")
-            return (
-                silhouette_rank,
-                -dbi_rank,
-                -int(experiment["iteration"]),
-            )
-
-        fallback_experiment = max(history, key=fallback_key)
-        selected_iteration = fallback_experiment["iteration"]
-        selection_reason = (
-            "Fallback selection used after "
-            f"{MAX_FINAL_SELECTION_ATTEMPTS} final-LLM attempts failed. "
-            "Rule: highest silhouette score, then lowest Davies-Bouldin "
-            "Index, then earliest iteration. Last error: "
-            f"{type(last_selection_error).__name__}: {last_selection_error}"
-        )
-        print("\nFINAL LLM SELECTION FAILED; USING DOCUMENTED FALLBACK.")
-        print(selection_reason)
-
-    final_selection_time = float(final_selection_time)
-
-    # -----------------------------------------------------
-    # 6. RETRIEVE SELECTED EXPERIMENT
-    # -----------------------------------------------------
-
-    best_experiment = next(
-        experiment
-        for experiment in history
-        if experiment["iteration"]
-        == selected_iteration
+    selection_reason = (
+        "Deterministic final selection; no LLM call was used. "
+        "Ranking rule: highest finite silhouette score, then lowest finite "
+        "Davies-Bouldin Index, then earliest iteration. "
+        f"Selected silhouette={silhouette}, DBI={dbi}. "
+        "This rule improves reproducibility of final selection for a given "
+        "evaluated history; it does not guarantee identical selections when "
+        "different runs evaluate different candidate configurations."
     )
+    final_selection_time = 0.0
 
-    # -----------------------------------------------------
-    # 7. DISPLAY FINAL SELECTION
-    # -----------------------------------------------------
+    print(f"Compared {len(history)} completed experiments.")
+    print(f"Selected iteration: {selected_iteration}")
+    print(f"Selected parameters: {best_experiment.get('parameters')}")
+    print(f"Selected metrics: silhouette={silhouette}, DBI={dbi}")
+    print(f"Reason: {selection_reason}")
+    print("Final selection LLM calls: 0")
+    print(f"Final selection time: {final_selection_time:.2f} seconds")
 
-    print("\n==============================")
-    print("FINAL LLM SELECTION")
-    print("==============================")
-
-    print(
-        f"Selected iteration: "
-        f"{selected_iteration}"
-    )
-
-    print(
-        f"Selected parameters: "
-        f"{best_experiment['parameters']}"
-    )
-
-    print(
-        f"Reason: "
-        f"{selection_reason}"
-    )
-
-    print(
-        f"Final selection time: "
-        f"{final_selection_time:.2f} seconds"
-    )
-
-    # -----------------------------------------------------
-    # 8. RECORD FINAL SELECTION
-    # -----------------------------------------------------
-
-    experiment_log = (
-        state["experiment_log"].copy()
-    )
-
+    experiment_log = state["experiment_log"].copy()
     experiment_log = add_final_result(
         experiment_log,
         best_experiment,
-        final_selection_reason=(
-            selection_reason
-        ),
-        final_selection_time=(
-            final_selection_time
-        ),
+        final_selection_reason=selection_reason,
+        final_selection_time=final_selection_time,
     )
 
-    # -----------------------------------------------------
-    # 9. RETURN FINAL RESULT
-    # -----------------------------------------------------
-
     return {
-        "selected_iteration": (
-            selected_iteration
-        ),
-
-        "best_experiment": (
-            best_experiment
-        ),
-
-        "final_selection_reason": (
-            selection_reason
-        ),
-
-        "final_selection_time": (
-            final_selection_time
-        ),
-
-        "experiment_log": (
-            experiment_log
-        ),
+        "selected_iteration": selected_iteration,
+        "best_experiment": best_experiment,
+        "final_selection_reason": selection_reason,
+        "final_selection_time": final_selection_time,
+        "experiment_log": experiment_log,
     }
-

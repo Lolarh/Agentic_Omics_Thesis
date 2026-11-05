@@ -1,0 +1,21 @@
+{
+  "analysis": "Consensus partitions and cell-membership comparison",
+  "consensus_method": "Cell co-association fraction across selected partitions; average-linkage agglomerative clustering",
+  "primary_consensus_k": 9,
+  "sensitivity_k_range": [
+    5,
+    10
+  ],
+  "expected_runs_per_condition": 10,
+  "n_cells": 2638,
+  "runs_per_condition": {
+    "biology": 10,
+    "no_biology": 10
+  },
+  "cross_condition_ari": 0.9349871505846504,
+  "cross_condition_nmi": 0.9153550597031542,
+  "cells_differing_after_optimal_label_alignment": 202,
+  "fraction_differing_after_optimal_label_alignment": 0.07657316148597422,
+  "python_sklearn_version": "1.9.0",
+  "interpretation_note": "Consensus agreement does not establish biological validity; numeric cluster IDs are arbitrary."
+}

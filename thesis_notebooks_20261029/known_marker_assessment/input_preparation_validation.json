@@ -1,0 +1,14 @@
+{
+  "n_cells": 2638,
+  "n_genes": 13714,
+  "expected_k": 9,
+  "biology_clusters": 9,
+  "no_biology_clusters": 9,
+  "cell_ids_aligned_by_id": true,
+  "full_retained_gene_set": true,
+  "normalization": "normalize_total(target_sum=1e4), then log1p",
+  "raw_counts_layer_saved": "counts",
+  "expression_file": "/Users/lola/Desktop/Agentic_Thesis_copy/thesis_notebooks_20261029/known_marker_assessment/pbmc3k_full_gene_log_normalized_with_consensus_labels.h5ad",
+  "biology_label_file": "/Users/lola/Desktop/Agentic_Thesis_copy/thesis_notebooks_20261029/consensus_analysis/biology_consensus_labels_k9.csv",
+  "no_biology_label_file": "/Users/lola/Desktop/Agentic_Thesis_copy/thesis_notebooks_20261029/consensus_analysis/no_biology_consensus_labels_k9.csv"
+}

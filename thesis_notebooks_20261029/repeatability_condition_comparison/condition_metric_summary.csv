@@ -1,0 +1,5 @@
+,n_clusters,n_clusters,n_clusters,n_clusters,n_clusters,silhouette,silhouette,silhouette,silhouette,silhouette,davies_bouldin,davies_bouldin,davies_bouldin,davies_bouldin,davies_bouldin
+,mean,median,std,min,max,mean,median,std,min,max,mean,median,std,min,max
+condition,,,,,,,,,,,,,,,
+Biology-informed,7.7,7.0,0.948683,7,9,0.138356,0.166771,0.042351,0.07528,0.168948,2.174367,1.953335,0.32395,1.938113,2.641879
+No-biology,6.2,5.5,1.47573,5,9,0.167565,0.171347,0.033167,0.082511,0.192917,1.940161,1.912705,0.27094,1.691794,2.600417

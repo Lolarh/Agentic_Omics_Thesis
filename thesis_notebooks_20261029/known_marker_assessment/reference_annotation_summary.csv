@@ -1,0 +1,19 @@
+partition,cluster,n_cells,top_celltypist_prediction,top_prediction_n,top_prediction_fraction,dominant_broad_reference_group,broad_group_fraction
+biology,0,30,MAIT cells,8,0.26666666666666666,T/NK-associated,0.9666666666666667
+biology,1,1164,Tcm/Naive helper T cells,624,0.5360824742268041,T/NK-associated,0.9802405498281787
+biology,2,420,CD16+ NK cells,148,0.3523809523809524,T/NK-associated,0.4976190476190476
+biology,3,347,B cells,327,0.9423631123919308,B cells,0.9798270893371758
+biology,4,26,DC,12,0.46153846153846156,Dendritic cells,0.8076923076923077
+biology,5,472,Classical monocytes,387,0.8199152542372882,Monocytes/myeloid,0.9830508474576272
+biology,6,159,Non-classical monocytes,157,0.9874213836477987,Monocytes/myeloid,1.0
+biology,7,13,Megakaryocytes/platelets,11,0.8461538461538461,Platelet-associated,0.8461538461538461
+biology,8,7,Non-classical monocytes,6,0.8571428571428571,Monocytes/myeloid,1.0
+no_biology,0,151,Tem/Trm cytotoxic T cells,58,0.3841059602649007,T/NK-associated,0.9072847682119205
+no_biology,1,33,MAIT cells,9,0.2727272727272727,T/NK-associated,0.9090909090909091
+no_biology,2,482,Classical monocytes,389,0.8070539419087137,Monocytes/myeloid,0.983402489626556
+no_biology,3,1169,Tcm/Naive helper T cells,625,0.5346449957228401,T/NK-associated,0.9803250641573995
+no_biology,4,347,B cells,326,0.9394812680115274,B cells,0.9769452449567724
+no_biology,5,25,DC,11,0.44,Dendritic cells,0.8
+no_biology,6,156,Non-classical monocytes,155,0.9935897435897436,Monocytes/myeloid,1.0
+no_biology,7,13,Megakaryocytes/platelets,11,0.8461538461538461,Platelet-associated,0.8461538461538461
+no_biology,8,262,CD16+ NK cells,146,0.5572519083969466,NK/cytotoxic cells,0.7404580152671756

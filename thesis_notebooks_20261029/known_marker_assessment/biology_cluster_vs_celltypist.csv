@@ -1,0 +1,11 @@
+biology_cluster,B cells,CD16+ NK cells,CD16- NK cells,CD8a/a,Classical monocytes,Cycling T cells,DC,DC1,DC2,DC3,Double-positive thymocytes,Follicular helper T cells,HSC/MPP,MAIT cells,MEMP,MNP,Macrophages,Megakaryocyte precursor,Megakaryocytes/platelets,Memory B cells,Mono-mac,Monocytes,Myelocytes,NK cells,NKT cells,Naive B cells,Non-classical monocytes,Plasma cells,Regulatory T cells,T(agonist),Tcm/Naive cytotoxic T cells,Tcm/Naive helper T cells,Tem/Effector helper T cells,Tem/Temra cytotoxic T cells,Tem/Trm cytotoxic T cells,Treg(diff),Trm cytotoxic T cells,Type 1 helper T cells,Type 17 helper T cells,gamma-delta T cells,pDC,All
+0,1,0,0,0,0,0,0,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,6,3,2,0,7,0,1,1,0,0,0,30
+1,6,1,1,1,1,0,3,0,0,0,1,1,1,8,1,0,2,1,0,0,0,0,0,1,0,0,3,0,94,1,204,624,184,0,10,3,6,1,5,0,0,1164
+2,4,148,2,0,0,2,0,0,0,0,1,0,0,57,0,0,1,0,0,0,0,0,0,56,11,0,0,0,7,0,4,9,2,19,92,0,3,1,0,1,0,420
+3,327,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,11,1,1,0,0,0,0,0,0,1,0,0,0,0,0,4,347
+4,0,0,0,0,2,0,12,0,8,1,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,26
+5,1,0,1,0,387,0,5,0,0,0,0,0,0,0,0,1,1,0,0,0,1,5,8,0,0,0,61,0,0,0,1,0,0,0,0,0,0,0,0,0,0,472
+6,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,157,0,0,0,0,0,0,0,0,0,0,0,0,0,0,159
+7,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,11,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13
+8,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7
+All,340,149,4,1,393,2,20,1,8,1,2,1,1,73,1,1,6,1,11,1,1,5,8,57,11,11,229,1,103,1,215,636,188,19,110,3,10,3,5,1,4,2638
